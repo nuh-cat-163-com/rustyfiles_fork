@@ -71,3 +71,10 @@ jobs:
           Get-ChildItem Releases -Force |
             Where-Object FullName -ne $portable.Path |
             Remove-Item -Recurse -Force
+      - name: Upload local portable artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rustyfiles-win-x64-portable
+          path: Releases/rustyfiles-win-Portable.zip
+          if-no-files-found: error
+          retention-days: 7
