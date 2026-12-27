@@ -1146,17 +1146,17 @@ pub(crate) fn trim_arg(s: &str) -> &str {
     s.trim_matches(|c: char| c.is_ascii_whitespace()).trim_matches('"')
 }
 
-/// What an argument list asks for when it is nothing but one folder written in full (`D:\Photos`, `\\nas\share`): the text a running
-/// instance is sent for it. Anything else (options, Explorer's `/select,`, shell names, several folders, a relative path) is
-/// `None`, and the whole start-up decides. Pure.
-fn plain_folder_launch(args: &[String]) -> Option<String> {
+/// What an argument list asks for when it is nothing but one folder (`D:\Photos`, `\\nas\share`, `.`): the full path a running
+/// instance is sent for it. Anything else (options, Explorer's `/select,`, shell names, several folders) is `None`, and the whole
+/// start-up decides. Pure.
+fn plain_folder_launch(args: &[String], cwd: Option<&std::path::Path>) -> Option<String> {
     let [arg] = args else { return None };
-    let path = trim_arg(arg);
+    let path = launch_arg_path(trim_arg(arg), cwd);
     let b = path.as_bytes();
     let in_full = (b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/')) || path.starts_with(r"\\");
     // (`\\?\` and `\\.\` name devices and namespaces, not folders to open from here)
     let device = path.starts_with(r"\\?\") || path.starts_with(r"\\.\");
-    (in_full && !device).then(|| path.to_string())
+    (in_full && !device).then_some(path)
 }
 
 /// A folder or file named on the command line as a full path. A relative name (`.`, `..`, `Photos`) is read from the
@@ -1249,7 +1249,8 @@ fn hands_over_early(multi_instance: bool, default_file_manager: bool, is_dir: Op
 /// there, with its guard).
 fn early_handover() -> bool {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let Some(message) = plain_folder_launch(&args).map(in_own_names) else { return false };
+    let cwd = std::env::current_dir().ok();
+    let Some(message) = plain_folder_launch(&args, cwd.as_deref()).map(in_own_names) else { return false };
     let multi = std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_some();
     let default_file_manager = !multi && rf_win::default_fm::is_enabled(rf_win::default_fm::CLASSES);
     let is_dir = if multi || default_file_manager { None } else { is_dir_bounded(PathBuf::from(&message), std::time::Duration::from_secs(2)) };
@@ -1273,12 +1274,12 @@ mod early_handover_tests {
 
     #[test]
     fn only_one_folder_in_full_is_a_plain_launch() {
-        assert_eq!(plain_folder_launch(&one(r"D:\Photos")).as_deref(), Some(r"D:\Photos"));
-        assert_eq!(plain_folder_launch(&one(r#""D:\My Photos\""#)).as_deref(), Some(r"D:\My Photos\"));
-        assert_eq!(plain_folder_launch(&one("E:/")).as_deref(), Some("E:/"));
+        assert_eq!(plain_folder_launch(&one(r"D:\Photos"), None).as_deref(), Some(r"D:\Photos"));
+        assert_eq!(plain_folder_launch(&one(r#""D:\My Photos\""#), None).as_deref(), Some(r"D:\My Photos\"));
+        assert_eq!(plain_folder_launch(&one("E:/"), None).as_deref(), Some("E:/"));
         // (a name of one no-break space keeps it)
-        assert_eq!(plain_folder_launch(&one("\"D:\\Desktop\\\u{a0}\" ")).as_deref(), Some("D:\\Desktop\\\u{a0}"));
-        assert_eq!(plain_folder_launch(&one(r"\\nas\share")).as_deref(), Some(r"\\nas\share"));
+        assert_eq!(plain_folder_launch(&one("\"D:\\Desktop\\\u{a0}\" "), None).as_deref(), Some("D:\\Desktop\\\u{a0}"));
+        assert_eq!(plain_folder_launch(&one(r"\\nas\share"), None).as_deref(), Some(r"\\nas\share"));
     }
 
     #[test]
@@ -1302,11 +1303,22 @@ mod early_handover_tests {
             "D:",
             "D:x",
         ] {
-            assert_eq!(plain_folder_launch(&one(a)), None, "{a:?}");
+            assert_eq!(plain_folder_launch(&one(a), None), None, "{a:?}");
         }
-        assert_eq!(plain_folder_launch(&[]), None);
-        assert_eq!(plain_folder_launch(&[r"D:\a".to_string(), r"D:\b".to_string()]), None, "two folders are two tabs: the full start-up opens the rest");
-        assert_eq!(plain_folder_launch(&[r"D:\a".to_string(), "--new-window".to_string()]), None);
+        assert_eq!(plain_folder_launch(&[], None), None);
+        assert_eq!(plain_folder_launch(&[r"D:\a".to_string(), r"D:\b".to_string()], None), None, "two folders are two tabs: the full start-up opens the rest");
+        assert_eq!(plain_folder_launch(&[r"D:\a".to_string(), "--new-window".to_string()], None), None);
+    }
+
+    #[test]
+    fn a_relative_folder_is_resolved_before_the_early_handover() {
+        let cwd = std::path::Path::new(r"C:\Users\BaiC\Downloads\app\rusty-files");
+        assert_eq!(plain_folder_launch(&one("."), Some(cwd)).as_deref(), Some(r"C:\Users\BaiC\Downloads\app\rusty-files"));
+        assert_eq!(plain_folder_launch(&one(".."), Some(cwd)).as_deref(), Some(r"C:\Users\BaiC\Downloads\app"));
+        assert_eq!(
+            plain_folder_launch(&one("Photos"), Some(cwd)).as_deref(),
+            Some(cwd.join("Photos").to_string_lossy().as_ref())
+        );
     }
 
     #[test]
