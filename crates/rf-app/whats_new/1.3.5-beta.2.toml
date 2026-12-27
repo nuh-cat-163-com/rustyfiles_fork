@@ -64,3 +64,12 @@ tr = "Açmadan önce daha çoğunu görün ve duyun"
 [card.text]
 en = "Sound files can show their waveform and play under the pointer, the preview pane can list what is in a folder, and Kindle books can be read. Files can be picked by type, date, size and tag."
 tr = "Ses dosyaları dalga biçimini gösterip işaretçinin altında çalabiliyor, önizleme bölmesi klasörün içindekileri listeleyebiliyor ve Kindle kitapları okunabiliyor. Dosyalar türe, tarihe, boyuta ve etikete göre seçilebiliyor."
+
+[[card]]
+icon = "folder-open"
+[card.title]
+en = "The command line opens the right folder"
+tr = "Komut satırı doğru klasörü açıyor"
+[card.text]
+en = "Starting rustyfiles with `.` or another relative folder now opens that folder in the running app, just like an absolute path."
+tr = "rustyfiles'ı `.` veya başka bir göreli klasörle başlattığınızda, artık mutlak yol gibi bu klasör çalışan uygulamada açılır."
