@@ -1,0 +1,20 @@
+# The "What's new" page of 1.3.5-beta.2 (src/whats_new.rs), for someone coming from 1.3.5-beta.1. One file per release, betas included;
+# a new file is listed in `FILES` there. `icon` is a name from the `icon_named` table.
+version = "1.3.5-beta.2"
+
+[title]
+en = "What's new in 1.3.5 beta 2"
+tr = "1.3.5 beta 2'de neler yeni"
+
+[subtitle]
+en = "Open the folder you asked for, including the current directory."
+tr = "İstediğiniz klasörü, geçerli dizin de dahil olmak üzere açın."
+
+[[card]]
+icon = "folder-open"
+[card.title]
+en = "The command line opens the right folder"
+tr = "Komut satırı doğru klasörü açıyor"
+[card.text]
+en = "Starting rustyfiles with `.` or another relative folder now opens that folder in the running app, just like an absolute path."
+tr = "rustyfiles'ı `.` veya başka bir göreli klasörle başlattığınızda, artık mutlak yol gibi bu klasör çalışan uygulamada açılır."
